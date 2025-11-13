@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To Do App By Afaque Ahmed</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* Fix blue font color */
+        .sidebar a {
+            color: white !important;
+            text-decoration: none !important;
+        }
+        
+        .sidebar ul li a {
+            color: white !important;
+        }
+        
+        /* Ensure proper text colors */
+        .sidebar, .sidebar * {
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h2>To-Do List</h2>
+            <ul class="lists">
+                <li class="active" data-filter="all"><a href="#">All Tasks</a></li>
+                <li data-filter="completed"><a href="#">Completed</a></li>
+                <li data-filter="pending"><a href="#">Pending</a></li>
+                <li class="new-list">+ New List</li>
+            </ul>
+
+            <div class="divider"></div>
+
+            <div class="sort-section">
+                <h3>Sort Method</h3>
+                <div class="sort-options">
+                    <button class="sort-btn active" data-sort="name">Name</button>
+                    <button class="sort-btn" data-sort="date">Date</button>
+                    <button class="sort-btn" data-sort="priority">Priority</button>
+                    <button class="sort-btn" data-sort="tag">Tag</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="greeting">
+                <h1>Hey Buddy! 👋</h1>
+                <p>What's your plan for today?</p>
+            </div>
+
+            <!-- Add Todo Form -->
+            <div class="add-todo-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="todoText">Add Todo</label>
+                        <input type="text" id="todoText" placeholder="Enter your todo...">
+                    </div>
+                    <div class="form-group">
+                        <label for="todoDate">Date</label>
+                        <input type="date" id="todoDate">
+                    </div>
+                </div>
+
+                <div class="priority-section">
+                    <label>Priority</label>
+                    <div class="priority-options">
+                        <button class="priority-btn" data-priority="high">High</button>
+                        <button class="priority-btn active" data-priority="mid">Mid</button>
+                        <button class="priority-btn" data-priority="low">Low</button>
+                    </div>
+                </div>
+
+                <div class="tag-section">
+                    <label>Tag</label>
+                    <div class="tag-options">
+                        <button class="tag-btn" data-tag="Work">Work</button>
+                        <button class="tag-btn" data-tag="Personal">Personal</button>
+                        <button class="tag-btn" data-tag="Health">Health</button>
+                        <button class="tag-btn" data-tag="Shopping">Shopping</button>
+                        <button class="tag-btn" data-tag="Urgent">Urgent</button>
+                    </div>
+                </div>
+
+                <!-- Save Button -->
+                <button class="save-todo-btn" id="saveTodoBtn">
+                    💾 Save Todo
+                </button>
+            </div>
+
+            <!-- Todo List -->
+            <div class="todo-list" id="todoList">
+                <!-- February 5 Group -->
+                <div class="date-group" data-date="2023-02-05">
+                    <div class="date-header">2023-02-05</div>
+                    <div class="todo-item low" data-text="Go to gym" data-priority="low" data-tag="Health" data-completed="false">
+                        <div class="todo-checkbox low"></div>
+                        <div class="todo-content">
+                            <div class="todo-text">Go to gym</div>
+                            <div class="todo-meta">
+                                <span class="todo-priority low">Low</span>
+                                <span>Health</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- February 4 Group -->
+                <div class="date-group" data-date="2023-02-04">
+                    <div class="date-header">2023-02-04</div>
+                    <div class="todo-item high" data-text="Take out the bins" data-priority="high" data-tag="Home" data-completed="false">
+                        <div class="todo-checkbox high"></div>
+                        <div class="todo-content">
+                            <div class="todo-text">Take out the bins</div>
+                            <div class="todo-meta">
+                                <span class="todo-priority high">High</span>
+                                <span>Home</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="todo-item mid" data-text="Buy groceries" data-priority="mid" data-tag="Shopping" data-completed="true">
+                        <div class="todo-checkbox mid checked"></div>
+                        <div class="todo-content">
+                            <div class="todo-text">Buy groceries</div>
+                            <div class="todo-meta">
+                                <span class="todo-priority mid">Mid</span>
+                                <span>Shopping</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="todo-item low" data-text="Read book" data-priority="low" data-tag="Personal" data-completed="true">
+                        <div class="todo-checkbox low checked"></div>
+                        <div class="todo-content">
+                            <div class="todo-text">Read book</div>
+                            <div class="todo-meta">
+                                <span class="todo-priority low">Low</span>
+                                <span>Personal</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentSortMethod = 'date';
+        let currentFilter = 'all';
+        let customLists = {};
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+            document.getElementById('todoDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('todoText').focus();
+        });
+
+        function initializeEventListeners() {
+            // Priority selection
+            document.querySelectorAll('.priority-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.priority-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // Tag selection (single selection)
+            document.querySelectorAll('.tag-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // Sort method selection
+            document.querySelectorAll('.sort-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    currentSortMethod = this.getAttribute('data-sort');
+                    applySortAndFilter();
+                });
+            });
+
+            // List filter selection
+            document.querySelectorAll('.lists li[data-filter]').forEach(item => {
+                item.addEventListener('click', function() {
+                    document.querySelectorAll('.lists li').forEach(li => li.classList.remove('active'));
+                    this.classList.add('active');
+                    currentFilter = this.getAttribute('data-filter');
+                    applySortAndFilter();
+                });
+            });
+
+            // Todo checkbox toggle
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('todo-checkbox')) {
+                    const checkbox = e.target;
+                    checkbox.classList.toggle('checked');
+                    
+                    const todoItem = checkbox.closest('.todo-item');
+                    const completed = checkbox.classList.contains('checked');
+                    todoItem.setAttribute('data-completed', completed);
+                    
+                    updateTodoCompletion(todoItem.getAttribute('data-text'), completed);
+                    applySortAndFilter();
+                }
+            });
+
+            // Add new list
+            document.querySelector('.new-list').addEventListener('click', function() {
+                const listName = prompt('Enter new list name:');
+                if (listName && listName.trim()) {
+                    const trimmedName = listName.trim();
+                    const listId = 'list-' + Date.now();
+                    
+                    const newItem = document.createElement('li');
+                    newItem.setAttribute('data-filter', listId);
+                    newItem.textContent = trimmedName;
+                    
+                    newItem.addEventListener('click', function() {
+                        document.querySelectorAll('.lists li').forEach(li => li.classList.remove('active'));
+                        this.classList.add('active');
+                        currentFilter = this.getAttribute('data-filter');
+                        applySortAndFilter();
+                    });
+                    
+                    this.parentNode.insertBefore(newItem, this);
+                    customLists[listId] = trimmedName;
+                }
+            });
+
+            // Save todo button
+            document.getElementById('saveTodoBtn').addEventListener('click', saveTodo);
+
+            // Enter key to save
+            document.getElementById('todoText').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    saveTodo();
+                }
+            });
+        }
+
+        function saveTodo() {
+            const todoText = document.getElementById('todoText').value.trim();
+            if (!todoText) {
+                alert('Please enter a todo item!');
+                document.getElementById('todoText').focus();
+                return;
+            }
+
+            const todoDate = document.getElementById('todoDate').value || new Date().toISOString().split('T')[0];
+            const priority = document.querySelector('.priority-btn.active').getAttribute('data-priority');
+            const activeTag = document.querySelector('.tag-btn.active');
+            const tag = activeTag ? activeTag.getAttribute('data-tag') : 'General';
+            const currentList = document.querySelector('.lists li.active').getAttribute('data-filter');
+
+            addNewTodo(todoText, todoDate, priority, tag, currentList);
+
+            // Clear form
+            document.getElementById('todoText').value = '';
+            document.getElementById('todoText').focus();
+        }
+
+        function addNewTodo(text, date, priority, tag, list) {
+            // Find or create date group
+            let dateGroup = document.querySelector(`.date-group[data-date="${date}"]`);
+            
+            if (!dateGroup) {
+                dateGroup = document.createElement('div');
+                dateGroup.className = 'date-group';
+                dateGroup.setAttribute('data-date', date);
+                dateGroup.innerHTML = `<div class="date-header">${date}</div>`;
+
+                // Insert in correct chronological order
+                const todoList = document.getElementById('todoList');
+                const allDateGroups = Array.from(todoList.querySelectorAll('.date-group'));
+                let inserted = false;
+
+                for (let i = 0; i < allDateGroups.length; i++) {
+                    const groupDate = allDateGroups[i].getAttribute('data-date');
+                    if (date > groupDate) {
+                        todoList.insertBefore(dateGroup, allDateGroups[i]);
+                        inserted = true;
+                        break;
+                    }
+                }
+
+                if (!inserted) {
+                    todoList.appendChild(dateGroup);
+                }
+            }
+
+            // Create todo item
+            const todoItem = document.createElement('div');
+            todoItem.className = `todo-item ${priority}`;
+            todoItem.setAttribute('data-text', text);
+            todoItem.setAttribute('data-priority', priority);
+            todoItem.setAttribute('data-tag', tag);
+            todoItem.setAttribute('data-list', list);
+            todoItem.setAttribute('data-completed', 'false');
+            
+            todoItem.innerHTML = `
+                <div class="todo-checkbox ${priority}"></div>
+                <div class="todo-content">
+                    <div class="todo-text">${text}</div>
+                    <div class="todo-meta">
+                        <span class="todo-priority ${priority}">${priority.charAt(0).toUpperCase() + priority.slice(1)}</span>
+                        <span>${tag}</span>
+                    </div>
+                </div>
+            `;
+
+            // Add checkbox functionality
+            const checkbox = todoItem.querySelector('.todo-checkbox');
+            checkbox.addEventListener('click', function() {
+                this.classList.toggle('checked');
+                const completed = this.classList.contains('checked');
+                todoItem.setAttribute('data-completed', completed);
+                updateTodoCompletion(text, completed);
+                applySortAndFilter();
+            });
+
+            dateGroup.appendChild(todoItem);
+            applySortAndFilter();
+            saveTodoToBackend(text, date, priority, tag, list);
+        }
+
+        function applySortAndFilter() {
+            const todoList = document.getElementById('todoList');
+            const allTodoItems = Array.from(todoList.querySelectorAll('.todo-item'));
+            const dateGroups = Array.from(todoList.querySelectorAll('.date-group'));
+
+            // First, apply filter
+            allTodoItems.forEach(item => {
+                const completed = item.getAttribute('data-completed') === 'true';
+                const itemList = item.getAttribute('data-list');
+                
+                let shouldShow = true;
+                
+                switch(currentFilter) {
+                    case 'completed':
+                        shouldShow = completed;
+                        break;
+                    case 'pending':
+                        shouldShow = !completed;
+                        break;
+                    case 'all':
+                        shouldShow = true;
+                        break;
+                    default:
+                        // Custom list filter
+                        shouldShow = itemList === currentFilter;
+                }
+                
+                item.style.display = shouldShow ? 'flex' : 'none';
+            });
+
+            // Then, apply sort within each date group
+            dateGroups.forEach(group => {
+                const visibleItems = Array.from(group.querySelectorAll('.todo-item'))
+                    .filter(item => item.style.display !== 'none');
+                
+                if (visibleItems.length === 0) {
+                    group.style.display = 'none';
+                    return;
+                }
+                
+                group.style.display = 'block';
+                
+                visibleItems.sort((a, b) => {
+                    const aText = a.getAttribute('data-text').toLowerCase();
+                    const bText = b.getAttribute('data-text').toLowerCase();
+                    const aPriority = a.getAttribute('data-priority');
+                    const bPriority = b.getAttribute('data-priority');
+                    const aTag = a.getAttribute('data-tag').toLowerCase();
+                    const bTag = b.getAttribute('data-tag').toLowerCase();
+                    const aCompleted = a.getAttribute('data-completed') === 'true';
+                    const bCompleted = b.getAttribute('data-completed') === 'true';
+
+                    const priorityOrder = { high: 1, mid: 2, low: 3 };
+
+                    switch(currentSortMethod) {
+                        case 'name':
+                            return aText.localeCompare(bText);
+                        case 'date':
+                            // For date sorting, we keep the original order but put completed items at bottom
+                            return aCompleted === bCompleted ? 0 : aCompleted ? 1 : -1;
+                        case 'priority':
+                            return priorityOrder[aPriority] - priorityOrder[bPriority];
+                        case 'tag':
+                            return aTag.localeCompare(bTag);
+                        default:
+                            return 0;
+                    }
+                });
+
+                // Reappend sorted items
+                const dateHeader = group.querySelector('.date-header');
+                group.innerHTML = '';
+                group.appendChild(dateHeader);
+                visibleItems.forEach(item => group.appendChild(item));
+            });
+
+            // Hide empty date groups
+            dateGroups.forEach(group => {
+                const hasVisibleItems = group.querySelector('.todo-item[style*="display: flex"]') !== null;
+                group.style.display = hasVisibleItems ? 'block' : 'none';
+            });
+        }
+
+        function saveTodoToBackend(text, date, priority, tag, list) {
+            fetch('/api/todos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    text: text,
+                    date: date,
+                    priority: priority,
+                    tag: tag,
+                    list: list
+                })
+            })
+            .then(response => response.json())
+            .then(todo => {
+                console.log('Todo saved:', todo);
+            })
+            .catch(error => {
+                console.error('Error saving todo:', error);
+            });
+        }
+
+        function updateTodoCompletion(text, completed) {
+            console.log(`Todo "${text}" marked as ${completed ? 'completed' : 'incomplete'}`);
+        }
+    </script>
+</body>
+</html>
